@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>予定判断</title>
+  <style>
+    body { font-family: -apple-system, system-ui, sans-serif; margin: 16px; line-height: 1.6; }
+    h1 { font-size: 18px; margin: 0 0 12px; }
+    .card { border: 1px solid #ddd; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+    label { display: block; margin: 8px 0 6px; font-weight: 600; }
+    select, button { width: 100%; padding: 10px; font-size: 16px; }
+    button { margin-top: 10px; }
+    .result { font-size: 18px; font-weight: 700; margin-top: 10px; }
+    .note { color: #444; font-size: 14px; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <h1>予定を入れる？ 判断ツール（試作）</h1>
+
+  <div class="card">
+    <label for="tomorrow">明日の予定の重さ</label>
+    <select id="tomorrow">
+      <option value="light">軽い</option>
+      <option value="normal">普通</option>
+      <option value="heavy">重い（病院/就労移行/移動多いなど）</option>
+    </select>
+
+    <label for="today">今日入れたい予定のタイプ</label>
+    <select id="today">
+      <option value="light">軽い（近所・短時間・早め帰宅）</option>
+      <option value="normal">普通（外出1つ・帰宅は遅すぎない）</option>
+      <option value="heavy">重い（遠出・はしご・夜遅い・飲み）</option>
+    </select>
+
+    <button id="btn">判定する</button>
+
+    <div class="result" id="result"></div>
+    <div class="note" id="note"></div>
+  </div>
+
+  <script>
+    const score = { light: 1, normal: 2, heavy: 3 };
+
+    function decide(tomorrow, today) {
+      const T = score[tomorrow];
+      const D = score[today];
+
+      // ルール：明日が重い → 今日の軽い以外はSTOP
+      if (T === 3) {
+        if (D === 1) return { verdict: "OK", note: "短時間・早め帰宅を前提に。睡眠とご飯を優先。" };
+        return { verdict: "STOP", note: "明日が重い日は前日を守るのが正解。今日は休み寄りでいこう。" };
+      }
+
+      // 明日が普通 → 今日が重いは条件付き（基本は避ける）
+      if (T === 2) {
+        if (D <= 2) return { verdict: "OK", note: "帰宅時間だけ決めて、無理はしない。" };
+        return { verdict: "条件付きOK", note: "どうしてもなら「短縮」「お酒なし」「はしごなし」のどれか必須。" };
+      }
+
+      // 明日が軽い → 重い予定でも条件付きOK
+      if (T === 1) {
+        if (D === 3) return { verdict: "条件付きOK", note: "楽しむならOK。ただし翌日に疲れを残さない工夫を1つ入れる。" };
+        return { verdict: "OK", note: "行ってよし。途中でしんどくなったら即撤退で。" };
+      }
+    }
+
+    document.getElementById("btn").addEventListener("click", () => {
+      const tomorrow = document.getElementById("tomorrow").value;
+      const today = document.getElementById("today").value;
+
+      const { verdict, note } = decide(tomorrow, today);
+      document.getElementById("result").textContent = `判定：${verdict}`;
+      document.getElementById("note").textContent = note;
+    });
+  </script>
+</body>
+</html>
